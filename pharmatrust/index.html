@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PharmaTrust — Blockchain Medicine Supply Chain</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .nav-btn.active { background: #1e40af; color: white; }
+    .status-MANUFACTURED { background:#dbeafe;color:#1d4ed8; }
+    .status-IN_TRANSIT { background:#fef9c3;color:#a16207; }
+    .status-RECEIVED { background:#dcfce7;color:#15803d; }
+    .status-EXPIRY_WARNING { background:#ffedd5;color:#c2410c; }
+    .status-EXPIRED { background:#fee2e2;color:#b91c1c; }
+    .status-RECALLED { background:#fce7f3;color:#be185d; }
+    .alert-LOW{background:#fef9c3;border-color:#fde047;}
+    .alert-MEDIUM{background:#ffedd5;border-color:#fb923c;}
+    .alert-HIGH{background:#fee2e2;border-color:#f87171;}
+    .alert-CRITICAL{background:#fce7f3;border-color:#f472b6;}
+    .fade-in{animation:fadeIn .3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .toast{position:fixed;top:20px;right:20px;z-index:9999;padding:12px 20px;border-radius:8px;font-weight:600;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.15);}
+    .toast-success{background:#22c55e;color:white;}
+    .toast-error{background:#ef4444;color:white;}
+    .toast-warning{background:#f59e0b;color:white;}
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 to-blue-700">
+  <div class="bg-white rounded-2xl shadow-2xl p-10 w-full max-w-md fade-in">
+    <div class="text-center mb-8">
+      <div class="text-5xl mb-3">💊</div>
+      <h1 class="text-3xl font-bold text-blue-900">PharmaTrust</h1>
+      <p class="text-gray-500 mt-1">Blockchain Medicine Supply Chain</p>
+    </div>
+    <form onsubmit="handleLogin(event)" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <input id="loginEmail" type="email" required placeholder="Enter email"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+        <input id="loginPassword" type="password" required placeholder="Enter password"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg transition">
+        Login
+      </button>
+    </form>
+    <p class="text-center text-sm text-gray-500 mt-4">
+      No account? <a href="#" onclick="showRegister()" class="text-blue-600 hover:underline">Register</a>
+    </p>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="registerPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 to-blue-700" style="display:none!important">
+  <div class="bg-white rounded-2xl shadow-2xl p-10 w-full max-w-md fade-in">
+    <div class="text-center mb-8">
+      <div class="text-5xl mb-3">💊</div>
+      <h1 class="text-3xl font-bold text-blue-900">PharmaTrust</h1>
+      <p class="text-gray-500 mt-1">Create Account</p>
+    </div>
+    <form onsubmit="handleRegister(event)" class="space-y-4">
+      <input id="regName" required placeholder="Full Name"
+        class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <input id="regEmail" type="email" required placeholder="Email"
+        class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <input id="regPassword" type="password" required placeholder="Password"
+        class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Organization</label>
+        <select id="regOrg" class="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ManufacturerMSP">Manufacturer (Medicine Company)</option>
+          <option value="CFAgentMSP">C&amp;F Agent</option>
+          <option value="DistributorMSP">Distributor / Wholesaler</option>
+          <option value="MedicalStoreMSP">Medical Store</option>
+        </select>
+      </div>
+      <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg transition">
+        Register
+      </button>
+    </form>
+    <p class="text-center text-sm text-gray-500 mt-4">
+      Already registered? <a href="#" onclick="showLogin()" class="text-blue-600 hover:underline">Login</a>
+    </p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+  <!-- Header -->
+  <header class="bg-blue-900 text-white px-6 py-4 flex items-center justify-between shadow-lg">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl">💊</span>
+      <div>
+        <h1 class="text-xl font-bold">PharmaTrust</h1>
+        <p id="headerOrg" class="text-blue-300 text-xs"></p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <span id="alertBadge" class="bg-red-500 text-white text-xs px-2 py-1 rounded-full hidden">🔔 <span id="alertCount">0</span></span>
+      <span id="headerUser" class="text-sm font-medium"></span>
+      <button onclick="logout()" class="text-red-300 hover:text-red-100 text-sm font-medium">Logout</button>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm px-6 py-2 flex gap-2 flex-wrap border-b">
+    <button class="nav-btn active px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-blue-100 transition" onclick="switchTab('dashboard',this)">🏠 Dashboard</button>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-blue-100 transition" onclick="switchTab('medicines',this)">💊 Medicines</button>
+    <div class="w-px bg-gray-200 mx-1 self-stretch"></div>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-yellow-100 transition" onclick="switchTab('cfagent',this)">� C&amp;F Agent</button>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-purple-100 transition" onclick="switchTab('distributor',this)">🏪 Distributor</button>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-green-100 transition" onclick="switchTab('medicalstore',this)">🏥 Medical Store</button>
+    <div class="w-px bg-gray-200 mx-1 self-stretch"></div>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-blue-100 transition" onclick="switchTab('qr',this)">📱 QR Code</button>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-blue-100 transition" onclick="switchTab('alerts',this)">🚨 Alerts</button>
+    <button class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-blue-100 transition" onclick="switchTab('track',this)">📍 Track Batch</button>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-dashboard" class="tab-content active fade-in">
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Dashboard</h2>
+      <p id="welcomeMsg" class="text-gray-500 mb-6"></p>
+      <!-- Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-xl shadow p-5 text-center">
+          <div class="text-3xl font-bold text-blue-700" id="statTotal">0</div>
+          <div class="text-gray-500 text-sm mt-1">Total Batches</div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-5 text-center">
+          <div class="text-3xl font-bold text-green-600" id="statReceived">0</div>
+          <div class="text-gray-500 text-sm mt-1">Received</div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-5 text-center">
+          <div class="text-3xl font-bold text-orange-500" id="statWarning">0</div>
+          <div class="text-gray-500 text-sm mt-1">Expiry Warnings</div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-5 text-center">
+          <div class="text-3xl font-bold text-red-600" id="statAlerts">0</div>
+          <div class="text-gray-500 text-sm mt-1">Open Alerts</div>
+        </div>
+      </div>
+      <!-- Quick actions -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl shadow p-6 flex items-center gap-4 cursor-pointer hover:shadow-md transition" onclick="switchTabByName('medicines')">
+          <div class="bg-blue-100 rounded-lg p-3 text-2xl">💊</div>
+          <div><p class="font-semibold text-gray-800">Medicines</p><p class="text-sm text-gray-500">Register & track batches</p></div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 flex items-center gap-4 cursor-pointer hover:shadow-md transition" onclick="switchTabByName('alerts')">
+          <div class="bg-red-100 rounded-lg p-3 text-2xl">🚨</div>
+          <div><p class="font-semibold text-gray-800">Alerts</p><p class="text-sm text-gray-500">View & raise problems</p></div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 flex items-center gap-4 cursor-pointer hover:shadow-md transition" onclick="switchTabByName('qr')">
+          <div class="bg-green-100 rounded-lg p-3 text-2xl">📱</div>
+          <div><p class="font-semibold text-gray-800">QR Code</p><p class="text-sm text-gray-500">Generate & scan</p></div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 flex items-center gap-4 cursor-pointer hover:shadow-md transition" onclick="switchTabByName('track')">
+          <div class="bg-purple-100 rounded-lg p-3 text-2xl">📍</div>
+          <div><p class="font-semibold text-gray-800">Track Batch</p><p class="text-sm text-gray-500">Full supply chain history</p></div>
+        </div>
+      </div>
+      <!-- Expiry Alerts Banner -->
+      <div id="expiryBanner" class="hidden mt-6 bg-red-50 border border-red-300 rounded-xl p-4">
+        <h3 class="font-bold text-red-700 mb-2">⚠️ Expiry Warnings</h3>
+        <div id="expiryList"></div>
+      </div>
+    </div>
+
+    <!-- MEDICINES TAB -->
+    <div id="tab-medicines" class="tab-content fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">💊 Medicine Batches</h2>
+        <button id="btnRegisterBatch" onclick="toggleRegisterForm()" class="bg-blue-700 text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition text-sm hidden">
+          + Register Batch
+        </button>
+      </div>
+
+      <!-- Register Form -->
+      <div id="registerForm" class="hidden bg-white rounded-xl shadow p-6 mb-6">
+        <h3 class="font-bold text-gray-700 mb-4">New Medicine Batch</h3>
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <input id="fBatch" placeholder="Batch Number (e.g. BATCH001)" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-blue-400 outline-none" />
+            <input id="fName" placeholder="Medicine Name" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-blue-400 outline-none" />
+          </div>
+          <div class="flex gap-2">
+            <input id="fComp" placeholder="Composition (e.g. Paracetamol 500mg, Caffeine 65mg)" class="border rounded-lg px-3 py-2 flex-1 focus:ring-2 focus:ring-blue-400 outline-none" />
+            <button onclick="analyzeComposition()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 text-sm whitespace-nowrap">🤖 AI Check</button>
+          </div>
+          <!-- AI Result -->
+          <div id="aiResult" class="hidden p-4 rounded-lg border text-sm"></div>
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Manufacturing Date</label>
+              <input id="fMfgDate" type="date" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-blue-400 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Expiry Date</label>
+              <input id="fExpiry" type="date" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-blue-400 outline-none" />
+            </div>
+            <input id="fQty" type="number" placeholder="Quantity" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 outline-none" />
+          </div>
+          <div class="flex gap-3">
+            <button onclick="registerBatch()" class="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition">Register on Blockchain</button>
+            <button onclick="toggleRegisterForm()" class="border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Problem Raise Modal -->
+      <div id="problemModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="bg-red-100 rounded-full p-2 text-2xl">🚨</div>
+            <div>
+              <h3 class="font-bold text-gray-800 text-lg">Raise Problem Alert</h3>
+              <p class="text-xs text-gray-500">Batch: <strong id="problemBatchNum"></strong> | Stage: <strong id="problemStage"></strong></p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-gray-600 mb-1 block">Problem Type</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="QUALITY" class="accent-red-500" checked> <span class="text-sm">🧪 Quality Issue</span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="TAMPERING" class="accent-red-500"> <span class="text-sm">⚠️ Tampering</span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="EXPIRY" class="accent-red-500"> <span class="text-sm">⏰ Expiry Issue</span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="PACKAGING" class="accent-red-500"> <span class="text-sm">📦 Packaging</span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="RECALL" class="accent-red-500"> <span class="text-sm">🔴 Recall</span>
+                </label>
+                <label class="flex items-center gap-2 border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probType" value="OTHER" class="accent-red-500"> <span class="text-sm">📝 Other</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-gray-600 mb-1 block">Severity</label>
+              <div class="grid grid-cols-4 gap-2">
+                <label class="text-center border rounded-lg p-2 cursor-pointer hover:bg-yellow-50 has-[:checked]:border-yellow-500 has-[:checked]:bg-yellow-50">
+                  <input type="radio" name="probSev" value="LOW" class="sr-only" checked>
+                  <div class="text-xs font-semibold text-yellow-600">LOW</div>
+                </label>
+                <label class="text-center border rounded-lg p-2 cursor-pointer hover:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                  <input type="radio" name="probSev" value="MEDIUM" class="sr-only">
+                  <div class="text-xs font-semibold text-orange-600">MEDIUM</div>
+                </label>
+                <label class="text-center border rounded-lg p-2 cursor-pointer hover:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                  <input type="radio" name="probSev" value="HIGH" class="sr-only">
+                  <div class="text-xs font-semibold text-red-600">HIGH</div>
+                </label>
+                <label class="text-center border rounded-lg p-2 cursor-pointer hover:bg-pink-50 has-[:checked]:border-pink-600 has-[:checked]:bg-pink-50">
+                  <input type="radio" name="probSev" value="CRITICAL" class="sr-only">
+                  <div class="text-xs font-semibold text-pink-700">CRITICAL</div>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-gray-600 mb-1 block">Description</label>
+              <textarea id="problemDesc" rows="3" placeholder="Describe the problem in detail..."
+                class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-400 resize-none"></textarea>
+            </div>
+          </div>
+
+          <div class="flex gap-3 mt-5">
+            <button onclick="submitProblem()" class="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 font-semibold transition">
+              🚨 Submit & Alert All
+            </button>
+            <button onclick="closeProblemModal()" class="flex-1 border py-2 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transfer Modal -->
+      <div id="transferModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
+          <h3 class="font-bold text-gray-700 mb-4">Transfer Batch</h3>
+          <p class="text-sm text-gray-500 mb-4">Batch: <strong id="transferBatchNum"></strong></p>
+          <p class="text-sm text-gray-500 mb-4">Transfer to: <strong id="transferTarget"></strong></p>
+          <input id="transferNote" placeholder="Transfer note (optional)" class="w-full border rounded-lg px-3 py-2 mb-4 outline-none focus:ring-2 focus:ring-green-400" />
+          <div class="flex gap-3">
+            <button onclick="confirmTransfer()" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">Confirm Transfer</button>
+            <button onclick="closeTransferModal()" class="flex-1 border py-2 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL 4 STAGE COLUMNS -->
+      <div class="overflow-x-auto pb-2">
+        <div class="grid grid-cols-4 gap-4 min-w-[900px]">
+
+          <!-- MANUFACTURER COLUMN -->
+          <div class="bg-blue-50 rounded-2xl border-2 border-blue-200">
+            <div class="bg-blue-700 text-white rounded-t-xl px-4 py-3 flex items-center gap-2">
+              <span class="text-xl">🏭</span>
+              <div>
+                <p class="font-bold text-sm">Manufacturer</p>
+                <p class="text-blue-200 text-xs">Medicine Company</p>
+              </div>
+              <span id="col-count-Manufacturer" class="ml-auto bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="col-ManufacturerMSP" class="p-3 space-y-3 min-h-40">
+              <p class="text-center text-blue-300 text-xs py-4">No batches</p>
+            </div>
+          </div>
+
+          <!-- C&F AGENT COLUMN -->
+          <div class="bg-yellow-50 rounded-2xl border-2 border-yellow-200">
+            <div class="bg-yellow-600 text-white rounded-t-xl px-4 py-3 flex items-center gap-2">
+              <span class="text-xl">🚚</span>
+              <div>
+                <p class="font-bold text-sm">C&amp;F Agent</p>
+                <p class="text-yellow-200 text-xs">Carrying &amp; Forwarding</p>
+              </div>
+              <span id="col-count-CFAgent" class="ml-auto bg-yellow-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="col-CFAgentMSP" class="p-3 space-y-3 min-h-40">
+              <p class="text-center text-yellow-300 text-xs py-4">No batches</p>
+            </div>
+          </div>
+
+          <!-- DISTRIBUTOR COLUMN -->
+          <div class="bg-purple-50 rounded-2xl border-2 border-purple-200">
+            <div class="bg-purple-700 text-white rounded-t-xl px-4 py-3 flex items-center gap-2">
+              <span class="text-xl">🏪</span>
+              <div>
+                <p class="font-bold text-sm">Distributor</p>
+                <p class="text-purple-200 text-xs">Wholesaler</p>
+              </div>
+              <span id="col-count-Distributor" class="ml-auto bg-purple-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="col-DistributorMSP" class="p-3 space-y-3 min-h-40">
+              <p class="text-center text-purple-300 text-xs py-4">No batches</p>
+            </div>
+          </div>
+
+          <!-- MEDICAL STORE COLUMN -->
+          <div class="bg-green-50 rounded-2xl border-2 border-green-200">
+            <div class="bg-green-700 text-white rounded-t-xl px-4 py-3 flex items-center gap-2">
+              <span class="text-xl">🏥</span>
+              <div>
+                <p class="font-bold text-sm">Medical Store</p>
+                <p class="text-green-200 text-xs">Retailer</p>
+              </div>
+              <span id="col-count-MedicalStore" class="ml-auto bg-green-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="col-MedicalStoreMSP" class="p-3 space-y-3 min-h-40">
+              <p class="text-center text-green-300 text-xs py-4">No batches</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- QR TAB -->
+    <div id="tab-qr" class="tab-content fade-in">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">📱 QR Code</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Generate -->
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-bold text-gray-700 mb-4">Generate QR (Manufacturer Only)</h3>
+          <input id="qrBatch" placeholder="Batch Number" class="w-full border rounded-lg px-3 py-2 mb-3 outline-none focus:ring-2 focus:ring-blue-400" />
+          <button onclick="generateQR()" class="w-full bg-blue-700 text-white py-2 rounded-lg hover:bg-blue-800 transition">Generate QR Code</button>
+          <div id="qrOutput" class="hidden mt-4 text-center">
+            <div id="qrCanvas" class="flex justify-center mb-2"></div>
+            <p class="text-xs text-gray-500">Token: <span id="qrTokenDisplay" class="font-mono bg-gray-100 px-1 rounded"></span></p>
+            <p class="text-xs text-red-500 font-medium mt-1">⚠️ One-time use only — expires after first scan</p>
+          </div>
+        </div>
+        <!-- Scan/Verify -->
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-bold text-gray-700 mb-4">Verify QR Code</h3>
+          <input id="scanToken" placeholder="Enter QR Token" class="w-full border rounded-lg px-3 py-2 mb-3 outline-none focus:ring-2 focus:ring-green-400" />
+          <button onclick="scanQR()" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">Verify QR</button>
+          <div id="scanResult" class="hidden mt-4 p-4 rounded-lg border text-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS TAB -->
+    <div id="tab-alerts" class="tab-content fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">🚨 Alerts</h2>
+        <button onclick="toggleAlertForm()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition text-sm">+ Raise Alert</button>
+      </div>
+      <!-- Raise Alert Form -->
+      <div id="alertForm" class="hidden bg-white rounded-xl shadow p-6 mb-6">
+        <h3 class="font-bold text-gray-700 mb-4">Raise Problem Alert</h3>
+        <div class="space-y-3">
+          <input id="alertBatch" placeholder="Batch Number" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-red-400" />
+          <div class="grid grid-cols-2 gap-3">
+            <select id="alertType" class="border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-red-400">
+              <option value="QUALITY">Quality Issue</option>
+              <option value="TAMPERING">Tampering</option>
+              <option value="EXPIRY">Expiry Issue</option>
+              <option value="RECALL">Recall</option>
+              <option value="OTHER">Other</option>
+            </select>
+            <select id="alertSeverity" class="border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-red-400">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </div>
+          <textarea id="alertDesc" placeholder="Describe the problem..." rows="3" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-red-400"></textarea>
+          <div class="flex gap-3">
+            <button onclick="raiseAlert()" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 transition">Submit & Alert All</button>
+            <button onclick="toggleAlertForm()" class="border px-6 py-2 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div id="alertList" class="space-y-4"><p class="text-center text-gray-400 py-10">No alerts</p></div>
+    </div>
+
+    <!-- TRACK TAB -->
+    <div id="tab-track" class="tab-content fade-in">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">📍 Track Batch</h2>
+      <div class="flex gap-3 mb-6">
+        <input id="trackBatch" placeholder="Enter Batch Number" class="flex-1 border rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-blue-400" />
+        <button onclick="trackBatch()" class="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition">Track</button>
+      </div>
+      <div id="trackResult"></div>
+    </div>
+
+    <!-- C&F AGENT STAGE TAB -->
+    <div id="tab-cfagent" class="tab-content fade-in">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="bg-yellow-100 rounded-xl p-3 text-3xl">🚚</div>
+        <div>
+          <h2 class="text-2xl font-bold text-gray-800">C&amp;F Agent Management</h2>
+          <p class="text-gray-500 text-sm">Carrying &amp; Forwarding — Stage 2 of supply chain</p>
+        </div>
+      </div>
+      <div id="cfagent-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="bg-yellow-600 text-white px-5 py-3 flex items-center justify-between">
+          <span class="font-bold">Batches at C&amp;F Agent</span>
+          <span id="cfagent-total" class="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+        </div>
+        <div id="cfagent-table" class="overflow-x-auto">
+          <p class="text-center text-gray-400 py-10 text-sm">No batches at C&amp;F Agent stage</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTRIBUTOR STAGE TAB -->
+    <div id="tab-distributor" class="tab-content fade-in">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="bg-purple-100 rounded-xl p-3 text-3xl">🏪</div>
+        <div>
+          <h2 class="text-2xl font-bold text-gray-800">Distributor Management</h2>
+          <p class="text-gray-500 text-sm">Wholesaler — Stage 3 of supply chain</p>
+        </div>
+      </div>
+      <div id="distributor-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="bg-purple-700 text-white px-5 py-3 flex items-center justify-between">
+          <span class="font-bold">Batches at Distributor</span>
+          <span id="distributor-total" class="bg-purple-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+        </div>
+        <div id="distributor-table" class="overflow-x-auto">
+          <p class="text-center text-gray-400 py-10 text-sm">No batches at Distributor stage</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDICAL STORE STAGE TAB -->
+    <div id="tab-medicalstore" class="tab-content fade-in">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="bg-green-100 rounded-xl p-3 text-3xl">🏥</div>
+        <div>
+          <h2 class="text-2xl font-bold text-gray-800">Medical Store Management</h2>
+          <p class="text-gray-500 text-sm">Retailer — Stage 4 (Final)</p>
+        </div>
+      </div>
+      <div id="medicalstore-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="bg-green-700 text-white px-5 py-3 flex items-center justify-between">
+          <span class="font-bold">Batches at Medical Store</span>
+          <span id="medicalstore-total" class="bg-green-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+        </div>
+        <div id="medicalstore-table" class="overflow-x-auto">
+          <p class="text-center text-gray-400 py-10 text-sm">No batches at Medical Store stage</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── DATA STORE (in-memory) ───────────────────────────────────────
+const DB = {
+  users: JSON.parse(localStorage.getItem('pt_users') || '[]'),
+  batches: JSON.parse(localStorage.getItem('pt_batches') || '[]'),
+  alerts: JSON.parse(localStorage.getItem('pt_alerts') || '[]'),
+  qrCodes: JSON.parse(localStorage.getItem('pt_qr') || '[]'),
+  save() {
+    localStorage.setItem('pt_users', JSON.stringify(this.users));
+    localStorage.setItem('pt_batches', JSON.stringify(this.batches));
+    localStorage.setItem('pt_alerts', JSON.stringify(this.alerts));
+    localStorage.setItem('pt_qr', JSON.stringify(this.qrCodes));
+  }
+};
+
+let currentUser = JSON.parse(localStorage.getItem('pt_current') || 'null');
+let transferPending = null;
+
+const ORG_LABELS = {
+  ManufacturerMSP: 'Manufacturer',
+  CFAgentMSP: 'C&F Agent',
+  DistributorMSP: 'Distributor / Wholesaler',
+  MedicalStoreMSP: 'Medical Store'
+};
+
+const TRANSFER_MAP = {
+  ManufacturerMSP: 'CFAgentMSP',
+  CFAgentMSP: 'DistributorMSP',
+  DistributorMSP: 'MedicalStoreMSP'
+};
+
+// ─── TOAST ────────────────────────────────────────────────────────
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────
+function handleRegister(e) {
+  e.preventDefault();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const password = document.getElementById('regPassword').value;
+  const org = document.getElementById('regOrg').value;
+  if (DB.users.find(u => u.email === email)) {
+    toast('Email already registered', 'error'); return;
+  }
+  const user = { id: Date.now().toString(), name, email, password, organization: org };
+  DB.users.push(user); DB.save();
+  toast('Registered! Please login.');
+  showLogin();
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  const user = DB.users.find(u => u.email === email && u.password === pass);
+  if (!user) { toast('Invalid credentials', 'error'); return; }
+  currentUser = user;
+  localStorage.setItem('pt_current', JSON.stringify(user));
+  showApp();
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('pt_current');
+  showLogin();
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────
+function showLogin() {
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('registerPage').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'none';
+}
+function showRegister() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('registerPage').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+function showApp() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('registerPage').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('headerUser').textContent = currentUser.name;
+  document.getElementById('headerOrg').textContent = ORG_LABELS[currentUser.organization];
+  document.getElementById('welcomeMsg').textContent = `Welcome back, ${currentUser.name}`;
+  if (currentUser.organization === 'ManufacturerMSP') {
+    document.getElementById('btnRegisterBatch').classList.remove('hidden');
+  }
+  loadDashboard();
+  loadBatches();
+  loadAlerts();
+  checkExpiry();
+  // Pre-load stage tabs data
+  loadStageTab('CFAgentMSP',     'cfagent',     'yellow');
+  loadStageTab('DistributorMSP', 'distributor', 'purple');
+  loadStageTab('MedicalStoreMSP','medicalstore','green');
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  // Load stage data when switching to stage tabs
+  if (name === 'cfagent')     loadStageTab('CFAgentMSP',     'cfagent',     'yellow');
+  if (name === 'distributor') loadStageTab('DistributorMSP', 'distributor', 'purple');
+  if (name === 'medicalstore')loadStageTab('MedicalStoreMSP','medicalstore','green');
+}
+
+// ─── STAGE TAB LOADER ─────────────────────────────────────────────
+function loadStageTab(mspId, prefix, color) {
+  const batches = DB.batches.filter(b => b.currentOwner === mspId);
+
+  // Stats
+  const total     = batches.length;
+  const inTransit = batches.filter(b => b.status === 'IN_TRANSIT').length;
+  const received  = batches.filter(b => b.status === 'RECEIVED').length;
+  const warnings  = batches.filter(b => b.status === 'EXPIRY_WARNING').length;
+  const recalled  = batches.filter(b => b.status === 'RECALLED').length;
+  const openAlerts= batches.reduce((s,b) => s + (b.alerts||[]).filter(a=>a.status==='OPEN').length, 0);
+
+  const statColors = {
+    yellow: ['bg-yellow-50 border-yellow-200','text-yellow-700'],
+    purple: ['bg-purple-50 border-purple-200','text-purple-700'],
+    green:  ['bg-green-50  border-green-200', 'text-green-700']
+  };
+  const [bg, txt] = statColors[color] || ['bg-gray-50 border-gray-200','text-gray-700'];
+
+  document.getElementById(`${prefix}-total`).textContent = total;
+  document.getElementById(`${prefix}-stats`).innerHTML = `
+    <div class="rounded-xl border p-4 text-center ${bg}">
+      <div class="text-2xl font-bold ${txt}">${total}</div>
+      <div class="text-xs text-gray-500 mt-1">Total Batches</div>
+    </div>
+    <div class="rounded-xl border p-4 text-center bg-blue-50 border-blue-200">
+      <div class="text-2xl font-bold text-blue-700">${inTransit}</div>
+      <div class="text-xs text-gray-500 mt-1">In Transit</div>
+    </div>
+    <div class="rounded-xl border p-4 text-center bg-orange-50 border-orange-200">
+      <div class="text-2xl font-bold text-orange-600">${warnings}</div>
+      <div class="text-xs text-gray-500 mt-1">Expiry Warnings</div>
+    </div>
+    <div class="rounded-xl border p-4 text-center bg-red-50 border-red-200">
+      <div class="text-2xl font-bold text-red-600">${openAlerts + recalled}</div>
+      <div class="text-xs text-gray-500 mt-1">Alerts / Recalls</div>
+    </div>
+  `;
+
+  const tableEl = document.getElementById(`${prefix}-table`);
+  if (batches.length === 0) {
+    tableEl.innerHTML = '<p class="text-center text-gray-400 py-10 text-sm">No batches at this stage</p>';
+    return;
+  }
+
+  const canTransferFrom = { CFAgentMSP:'DistributorMSP', DistributorMSP:'MedicalStoreMSP' };
+  const nextOrg = canTransferFrom[mspId];
+  const isCurrentUserStage = currentUser.organization === mspId;
+
+  tableEl.innerHTML = `
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 border-b">
+        <tr>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Batch #</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Medicine</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Composition</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Qty</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Mfg Date</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Expiry</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Blockchain TX</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Alerts</th>
+          <th class="text-left px-4 py-3 font-semibold text-gray-600">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        ${batches.map(b => {
+          const lastTx = b.transferHistory[b.transferHistory.length - 1] || {};
+          const openCount = (b.alerts||[]).filter(a=>a.status==='OPEN').length;
+          const blocked = ['EXPIRY_WARNING','EXPIRED','RECALLED'].includes(b.status);
+          const canConfirm = isCurrentUserStage && b.status === 'IN_TRANSIT';
+          const canTransfer = isCurrentUserStage && nextOrg && !blocked && b.status !== 'IN_TRANSIT';
+
+          const daysLeft = Math.ceil((new Date(b.expiryDate) - new Date()) / (1000*60*60*24));
+          const expiryClass = daysLeft <= 30 ? 'text-red-600 font-bold' : daysLeft <= 90 ? 'text-orange-500 font-medium' : 'text-gray-700';
+
+          return `<tr class="hover:bg-gray-50 transition ${blocked ? 'bg-red-50' : ''}">
+            <td class="px-4 py-3 font-mono text-xs text-blue-700 font-bold">${b.batchNumber}</td>
+            <td class="px-4 py-3 font-semibold text-gray-800">${b.medicineName}</td>
+            <td class="px-4 py-3 text-xs text-gray-500 max-w-xs truncate" title="${b.composition}">${b.composition}</td>
+            <td class="px-4 py-3 text-gray-700">${b.quantity}</td>
+            <td class="px-4 py-3 text-gray-600 text-xs">${b.manufacturingDate}</td>
+            <td class="px-4 py-3 text-xs ${expiryClass}">${b.expiryDate}<br><span class="text-gray-400">${daysLeft}d left</span></td>
+            <td class="px-4 py-3">
+              <span class="text-xs px-2 py-0.5 rounded-full status-${b.status}">${b.status}</span>
+              ${blocked ? '<br><span class="text-xs text-red-500 font-semibold">🚫 Blocked</span>' : ''}
+            </td>
+            <td class="px-4 py-3 text-xs font-mono text-gray-500">
+              ${lastTx.txId ? `<span class="text-blue-600 text-xs">${lastTx.txId.substring(0,20)}...</span><br>` : ''}
+              ${lastTx.blockNumber ? `Block #${lastTx.blockNumber}` : ''}
+              ${lastTx.timestamp ? `<br><span class="text-gray-400">${new Date(lastTx.timestamp).toLocaleDateString()}</span>` : ''}
+            </td>
+            <td class="px-4 py-3 text-center">
+              ${openCount > 0
+                ? `<span class="bg-red-100 text-red-600 text-xs px-2 py-0.5 rounded-full font-bold">⚠️ ${openCount}</span>`
+                : `<span class="text-green-500 text-xs">✅ Clear</span>`}
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex flex-col gap-1 min-w-24">
+                ${canConfirm  ? `<button onclick="confirmReceipt('${b.batchNumber}')" class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700 transition whitespace-nowrap">✅ Confirm</button>` : ''}
+                ${canTransfer ? `<button onclick="openTransferModal('${b.batchNumber}')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700 transition whitespace-nowrap">📦 Transfer</button>` : ''}
+                <button onclick="openProblemModal('${b.batchNumber}')" class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 transition whitespace-nowrap">🚨 Problem</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+function switchTabByName(name) {
+  switchTab(name);
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(`'${name}'`)) b.classList.add('active');
+  });
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────
+function loadDashboard() {
+  const myBatches = DB.batches.filter(b => b.currentOwner === currentUser.organization);
+  const openAlerts = DB.alerts.filter(a => a.status === 'OPEN');
+  const warnings = myBatches.filter(b => b.status === 'EXPIRY_WARNING');
+  const received = myBatches.filter(b => b.status === 'RECEIVED');
+  document.getElementById('statTotal').textContent = myBatches.length;
+  document.getElementById('statReceived').textContent = received.length;
+  document.getElementById('statWarning').textContent = warnings.length;
+  document.getElementById('statAlerts').textContent = openAlerts.length;
+  if (openAlerts.length > 0) {
+    document.getElementById('alertBadge').classList.remove('hidden');
+    document.getElementById('alertCount').textContent = openAlerts.length;
+  }
+}
+
+function checkExpiry() {
+  const now = new Date();
+  const in30 = new Date(); in30.setDate(in30.getDate() + 30);
+  const expiring = DB.batches.filter(b =>
+    !['EXPIRED','RECALLED'].includes(b.status) &&
+    new Date(b.expiryDate) <= in30 &&
+    b.status !== 'EXPIRY_WARNING'
+  );
+  expiring.forEach(b => { b.status = 'EXPIRY_WARNING'; });
+  if (expiring.length > 0) { DB.save(); }
+  const warned = DB.batches.filter(b => b.status === 'EXPIRY_WARNING');
+  if (warned.length > 0) {
+    document.getElementById('expiryBanner').classList.remove('hidden');
+    document.getElementById('expiryList').innerHTML = warned.map(b => {
+      const days = Math.ceil((new Date(b.expiryDate)-now)/(1000*60*60*24));
+      return `<div class="text-sm text-red-600 py-1 border-b border-red-100">⚠️ <strong>${b.medicineName}</strong> (${b.batchNumber}) — expires in <strong>${days} days</strong> on ${b.expiryDate}. STOP SALE!</div>`;
+    }).join('');
+  }
+}
+</script>
+
+<script>
+// ─── MEDICINES ────────────────────────────────────────────────────
+function toggleRegisterForm() {
+  const f = document.getElementById('registerForm');
+  f.classList.toggle('hidden');
+  document.getElementById('aiResult').classList.add('hidden');
+}
+
+function registerBatch() {
+  const batchNumber = document.getElementById('fBatch').value.trim();
+  const medicineName = document.getElementById('fName').value.trim();
+  const composition = document.getElementById('fComp').value.trim();
+  const mfgDate = document.getElementById('fMfgDate').value;
+  const expiry = document.getElementById('fExpiry').value;
+  const qty = document.getElementById('fQty').value;
+  if (!batchNumber||!medicineName||!composition||!mfgDate||!expiry||!qty) {
+    toast('Please fill all fields', 'error'); return;
+  }
+  if (currentUser.organization !== 'ManufacturerMSP') {
+    toast('Only Manufacturer can register batches', 'error'); return;
+  }
+  if (DB.batches.find(b => b.batchNumber === batchNumber)) {
+    toast('Batch already exists', 'error'); return;
+  }
+  const txId = 'TX-' + Date.now() + '-' + Math.random().toString(36).substr(2,8).toUpperCase();
+  const blockHash = 'BLOCK-' + Math.random().toString(36).substr(2,16).toUpperCase();
+  const batch = {
+    batchNumber, medicineName, composition,
+    manufacturer: currentUser.name,
+    manufacturingDate: mfgDate, expiryDate: expiry,
+    quantity: parseInt(qty),
+    currentOwner: 'ManufacturerMSP',
+    currentLocation: 'MANUFACTURER',
+    status: 'MANUFACTURED',
+    transferHistory: [{
+      from: 'ORIGIN',
+      to: 'MANUFACTURER',
+      timestamp: new Date().toISOString(),
+      actor: currentUser.name,
+      txId: txId,
+      blockHash: blockHash,
+      blockNumber: 1,
+      gasUsed: '21000',
+      status: 'SUCCESS',
+      location: 'Manufacturer Facility',
+      notes: 'Initial production batch registered'
+    }],
+    alerts: [],
+    createdAt: new Date().toISOString(),
+    initialTxId: txId,
+    initialBlockHash: blockHash
+  };
+  DB.batches.push(batch); DB.save();
+  toast('Batch registered on blockchain ✓');
+  toggleRegisterForm();
+  ['fBatch','fName','fComp','fQty'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('fMfgDate').value='';
+  document.getElementById('fExpiry').value='';
+  loadBatches(); loadDashboard();
+}
+
+function loadBatches() {
+  const cols = {
+    ManufacturerMSP: document.getElementById('col-ManufacturerMSP'),
+    CFAgentMSP:      document.getElementById('col-CFAgentMSP'),
+    DistributorMSP:  document.getElementById('col-DistributorMSP'),
+    MedicalStoreMSP: document.getElementById('col-MedicalStoreMSP')
+  };
+  const counts = { ManufacturerMSP:0, CFAgentMSP:0, DistributorMSP:0, MedicalStoreMSP:0 };
+
+  // Clear all columns
+  const empties = {
+    ManufacturerMSP: '<p class="text-center text-blue-300 text-xs py-4">No batches</p>',
+    CFAgentMSP:      '<p class="text-center text-yellow-400 text-xs py-4">No batches</p>',
+    DistributorMSP:  '<p class="text-center text-purple-300 text-xs py-4">No batches</p>',
+    MedicalStoreMSP: '<p class="text-center text-green-300 text-xs py-4">No batches</p>'
+  };
+  Object.keys(cols).forEach(k => cols[k].innerHTML = empties[k]);
+
+  if (DB.batches.length === 0) return;
+
+  // Place each batch in its owner's column
+  DB.batches.forEach(b => {
+    const owner = b.currentOwner;
+    if (!cols[owner]) return;
+    counts[owner]++;
+
+    const isMyBatch = owner === currentUser.organization;
+    const canTransfer = isMyBatch && TRANSFER_MAP[owner] && !['EXPIRY_WARNING','EXPIRED','RECALLED'].includes(b.status);
+    const canConfirm  = isMyBatch && b.status === 'IN_TRANSIT';
+    const blocked     = ['EXPIRY_WARNING','EXPIRED','RECALLED'].includes(b.status);
+
+    const colBorderColors = {
+      ManufacturerMSP: 'border-blue-200',
+      CFAgentMSP:      'border-yellow-200',
+      DistributorMSP:  'border-purple-200',
+      MedicalStoreMSP: 'border-green-200'
+    };
+    const border = colBorderColors[owner] || 'border-gray-200';
+
+    const hasAlert = b.alerts && b.alerts.some(a => a.status === 'OPEN');
+
+    const card = document.createElement('div');
+    card.className = `bg-white rounded-xl border ${border} p-3 fade-in shadow-sm`;
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-1 mb-2">
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-gray-800 text-sm truncate">${b.medicineName}</p>
+          <p class="text-xs text-gray-500 font-mono">${b.batchNumber}</p>
+        </div>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          <span class="text-xs px-1.5 py-0.5 rounded-full status-${b.status} whitespace-nowrap">${b.status}</span>
+          ${hasAlert ? '<span class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">⚠️ Alert</span>' : ''}
+        </div>
+      </div>
+
+      <div class="text-xs text-gray-500 space-y-0.5 mb-3">
+        <p>📅 Expiry: <strong>${b.expiryDate}</strong></p>
+        <p>📦 Qty: ${b.quantity}</p>
+        ${blocked ? '<p class="text-red-500 font-semibold">🚫 Sale Blocked</p>' : ''}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        ${canTransfer ? `<button onclick="openTransferModal('${b.batchNumber}')" class="w-full bg-green-600 text-white py-1 rounded-lg text-xs hover:bg-green-700 transition font-medium">📦 Transfer →</button>` : ''}
+        ${canConfirm  ? `<button onclick="confirmReceipt('${b.batchNumber}')" class="w-full bg-blue-600 text-white py-1 rounded-lg text-xs hover:bg-blue-700 transition font-medium">✅ Confirm Receipt</button>` : ''}
+        <button onclick="openProblemModal('${b.batchNumber}')" class="w-full bg-red-500 text-white py-1 rounded-lg text-xs hover:bg-red-600 transition font-medium">🚨 Raise Problem</button>
+      </div>
+    `;
+
+    // Remove empty placeholder if first card
+    if (counts[owner] === 1) cols[owner].innerHTML = '';
+    cols[owner].appendChild(card);
+  });
+
+  // Update counts in column headers
+  document.getElementById('col-count-Manufacturer').textContent = counts.ManufacturerMSP;
+  document.getElementById('col-count-CFAgent').textContent      = counts.CFAgentMSP;
+  document.getElementById('col-count-Distributor').textContent  = counts.DistributorMSP;
+  document.getElementById('col-count-MedicalStore').textContent = counts.MedicalStoreMSP;
+}
+function openTransferModal(batchNumber) {
+  const batch = DB.batches.find(b => b.batchNumber === batchNumber);
+  const toOrg = TRANSFER_MAP[currentUser.organization];
+  transferPending = batchNumber;
+  document.getElementById('transferBatchNum').textContent = batchNumber;
+  document.getElementById('transferTarget').textContent = ORG_LABELS[toOrg];
+  document.getElementById('transferNote').value = '';
+  document.getElementById('transferModal').classList.remove('hidden');
+}
+function closeTransferModal() {
+  document.getElementById('transferModal').classList.add('hidden');
+  transferPending = null;
+}
+
+function confirmTransfer() {
+  const batch = DB.batches.find(b => b.batchNumber === transferPending);
+  if (!batch) { toast('Batch not found', 'error'); return; }
+  const toOrg = TRANSFER_MAP[currentUser.organization];
+  const note = document.getElementById('transferNote').value;
+  const locMap = { CFAgentMSP:'CF_AGENT', DistributorMSP:'DISTRIBUTOR', MedicalStoreMSP:'MEDICAL_STORE' };
+  const locNames = { CFAgentMSP:'C&F Agent Warehouse', DistributorMSP:'Distributor Warehouse', MedicalStoreMSP:'Medical Store' };
+  const txId = 'TX-' + Date.now() + '-' + Math.random().toString(36).substr(2,8).toUpperCase();
+  const blockHash = 'BLOCK-' + Math.random().toString(36).substr(2,16).toUpperCase();
+  const blockNum = batch.transferHistory.length + 1;
+  batch.transferHistory.push({
+    from: currentUser.organization,
+    to: toOrg,
+    timestamp: new Date().toISOString(),
+    note,
+    actor: currentUser.name,
+    txId,
+    blockHash,
+    blockNumber: blockNum,
+    gasUsed: (Math.floor(Math.random()*5000)+18000).toString(),
+    status: 'SUCCESS',
+    location: locNames[toOrg] || toOrg,
+    action: 'TRANSFER'
+  });
+  batch.currentOwner = toOrg;
+  batch.currentLocation = locMap[toOrg];
+  batch.status = 'IN_TRANSIT';
+  DB.save();
+  toast(`Transferred to ${ORG_LABELS[toOrg]} ✓`);
+  closeTransferModal();
+  loadBatches(); loadDashboard();
+  loadStageTab('CFAgentMSP','cfagent','yellow');
+  loadStageTab('DistributorMSP','distributor','purple');
+  loadStageTab('MedicalStoreMSP','medicalstore','green');
+}
+
+function confirmReceipt(batchNumber) {
+  const batch = DB.batches.find(b => b.batchNumber === batchNumber);
+  if (!batch) return;
+  const txId = 'TX-' + Date.now() + '-' + Math.random().toString(36).substr(2,8).toUpperCase();
+  const blockHash = 'BLOCK-' + Math.random().toString(36).substr(2,16).toUpperCase();
+  batch.status = 'RECEIVED';
+  const lastTx = batch.transferHistory[batch.transferHistory.length - 1];
+  lastTx.confirmedAt = new Date().toISOString();
+  lastTx.confirmTxId = txId;
+  lastTx.confirmBlockHash = blockHash;
+  lastTx.confirmBlockNumber = batch.transferHistory.length + 1;
+  lastTx.confirmedBy = currentUser.name;
+  DB.save();
+  toast('Receipt confirmed ✓');
+  loadBatches(); loadDashboard();
+  loadStageTab('CFAgentMSP','cfagent','yellow');
+  loadStageTab('DistributorMSP','distributor','purple');
+  loadStageTab('MedicalStoreMSP','medicalstore','green');
+}
+
+// ─── AI COMPOSITION ANALYSIS ──────────────────────────────────────
+async function analyzeComposition() {
+  const name = document.getElementById('fName').value.trim();
+  const comp = document.getElementById('fComp').value.trim();
+  if (!name || !comp) { toast('Enter medicine name and composition first', 'error'); return; }
+  const resultDiv = document.getElementById('aiResult');
+  resultDiv.classList.remove('hidden');
+  resultDiv.className = 'p-4 rounded-lg border bg-gray-50 text-sm';
+  resultDiv.innerHTML = '🤖 Analyzing composition...';
+  // Simulate AI analysis locally (no API key needed)
+  await new Promise(r => setTimeout(r, 1200));
+  const ingredients = comp.split(',').map(s => s.trim()).filter(Boolean);
+  const knownDangerous = ['mercury','lead','arsenic','cyanide','formaldehyde'];
+  const hasDanger = ingredients.some(i => knownDangerous.some(d => i.toLowerCase().includes(d)));
+  const hasWarning = ingredients.length > 5;
+  const rating = hasDanger ? 'UNSAFE' : hasWarning ? 'WARNING' : 'SAFE';
+  const colors = { SAFE:'bg-green-50 border-green-300 text-green-800', WARNING:'bg-yellow-50 border-yellow-300 text-yellow-800', UNSAFE:'bg-red-50 border-red-300 text-red-800' };
+  const icons = { SAFE:'✅', WARNING:'⚠️', UNSAFE:'❌' };
+  resultDiv.className = `p-4 rounded-lg border text-sm ${colors[rating]}`;
+  resultDiv.innerHTML = `
+    <div class="font-bold mb-2">${icons[rating]} AI Assessment: ${rating}</div>
+    <p><strong>Ingredients Found:</strong> ${ingredients.join(', ')}</p>
+    <p class="mt-1"><strong>Recommendation:</strong> ${
+      rating==='SAFE' ? 'Composition appears valid and safe for use.' :
+      rating==='WARNING' ? 'Complex composition — verify dosages carefully.' :
+      'Dangerous ingredients detected — do not register!'
+    }</p>
+  `;
+}
+</script>
+
+<script>
+// ─── QR CODE ──────────────────────────────────────────────────────
+function generateQR() {
+  if (currentUser.organization !== 'ManufacturerMSP') {
+    toast('Only Manufacturer can generate QR codes', 'error'); return;
+  }
+  const batchNum = document.getElementById('qrBatch').value.trim();
+  if (!batchNum) { toast('Enter batch number', 'error'); return; }
+  const batch = DB.batches.find(b => b.batchNumber === batchNum);
+  if (!batch) { toast('Batch not found', 'error'); return; }
+
+  const token = 'PT-' + Date.now() + '-' + Math.random().toString(36).substr(2,9).toUpperCase();
+  DB.qrCodes.push({ token, batchNumber: batchNum, isUsed: false, createdAt: new Date().toISOString() });
+  DB.save();
+
+  document.getElementById('qrOutput').classList.remove('hidden');
+  document.getElementById('qrTokenDisplay').textContent = token;
+  const canvas = document.getElementById('qrCanvas');
+  canvas.innerHTML = '';
+  new QRCode(canvas, {
+    text: JSON.stringify({ token, batchNumber: batchNum, system: 'PharmaTrust' }),
+    width: 180, height: 180,
+    colorDark: '#1e3a8a', colorLight: '#ffffff'
+  });
+  toast('QR Code generated ✓');
+}
+
+function scanQR() {
+  const token = document.getElementById('scanToken').value.trim();
+  if (!token) { toast('Enter QR token', 'error'); return; }
+  const qr = DB.qrCodes.find(q => q.token === token);
+  const result = document.getElementById('scanResult');
+  result.classList.remove('hidden');
+
+  if (!qr) {
+    result.className = 'mt-4 p-4 rounded-lg border bg-red-50 border-red-300 text-sm text-red-700';
+    result.innerHTML = '❌ <strong>Invalid QR Code</strong> — Not found in system. Possible counterfeit!';
+    return;
+  }
+  if (qr.isUsed) {
+    result.className = 'mt-4 p-4 rounded-lg border bg-red-50 border-red-300 text-sm text-red-700';
+    result.innerHTML = `⚠️ <strong>QR Already Scanned!</strong> — This code was used on ${new Date(qr.usedAt).toLocaleString()}. <br><strong>POSSIBLE COUNTERFEIT MEDICINE!</strong>`;
+    return;
+  }
+  // Mark as used
+  qr.isUsed = true;
+  qr.usedAt = new Date().toISOString();
+  qr.usedBy = currentUser.organization;
+  DB.save();
+
+  const batch = DB.batches.find(b => b.batchNumber === qr.batchNumber);
+  result.className = 'mt-4 p-4 rounded-lg border bg-green-50 border-green-300 text-sm text-green-800';
+  result.innerHTML = `
+    ✅ <strong>Valid Medicine</strong> — QR Verified
+    <div class="mt-2 space-y-1">
+      <p><strong>Medicine:</strong> ${batch ? batch.medicineName : 'N/A'}</p>
+      <p><strong>Batch:</strong> ${qr.batchNumber}</p>
+      <p><strong>Expiry:</strong> ${batch ? batch.expiryDate : 'N/A'}</p>
+      <p><strong>Status:</strong> ${batch ? batch.status : 'N/A'}</p>
+    </div>
+    <p class="mt-2 font-medium text-green-600">✓ QR is now expired (one-time use)</p>
+  `;
+  toast('QR verified ✓');
+}
+
+// ─── ALERTS ───────────────────────────────────────────────────────
+function toggleAlertForm() {
+  document.getElementById('alertForm').classList.toggle('hidden');
+}
+
+function raiseAlert() {
+  const batchNum = document.getElementById('alertBatch').value.trim();
+  const type = document.getElementById('alertType').value;
+  const severity = document.getElementById('alertSeverity').value;
+  const desc = document.getElementById('alertDesc').value.trim();
+  if (!batchNum || !desc) { toast('Fill all fields', 'error'); return; }
+  const batch = DB.batches.find(b => b.batchNumber === batchNum);
+  if (!batch) { toast('Batch not found', 'error'); return; }
+
+  const alert = {
+    alertId: 'ALERT-' + batchNum + '-' + Date.now(),
+    batchNumber: batchNum,
+    medicineName: batch.medicineName,
+    alertType: type, severity, description: desc,
+    raisedBy: currentUser.organization,
+    raisedByName: currentUser.name,
+    raisedAt: new Date().toISOString(),
+    status: 'OPEN'
+  };
+
+  // Also push alert onto batch
+  batch.alerts.push(alert);
+  if (severity === 'CRITICAL' || type === 'RECALL') batch.status = 'RECALLED';
+
+  DB.alerts.push(alert); DB.save();
+  toast(`🚨 Alert raised — All participants notified!`, 'warning');
+  toggleAlertForm();
+  ['alertBatch','alertDesc'].forEach(id => document.getElementById(id).value='');
+  loadAlerts(); loadDashboard(); loadBatches();
+}
+
+function loadAlerts() {
+  const container = document.getElementById('alertList');
+  if (DB.alerts.length === 0) {
+    container.innerHTML = '<p class="text-center text-gray-400 py-10">No alerts</p>'; return;
+  }
+  const sev = { LOW:'alert-LOW', MEDIUM:'alert-MEDIUM', HIGH:'alert-HIGH', CRITICAL:'alert-CRITICAL' };
+  container.innerHTML = [...DB.alerts].reverse().map(a => `
+    <div class="rounded-xl border p-5 ${sev[a.severity]||'bg-gray-50'} fade-in">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-bold">🚨 ${a.alertType} — ${a.severity}</span>
+        <span class="text-xs px-2 py-0.5 rounded-full ${a.status==='OPEN'?'bg-red-100 text-red-700':'bg-green-100 text-green-700'}">${a.status}</span>
+      </div>
+      <p class="text-sm font-medium">Batch: ${a.batchNumber} — ${a.medicineName||''}</p>
+      <p class="text-sm mt-1">${a.description}</p>
+      <p class="text-xs mt-2 opacity-70">By: ${a.raisedByName} (${ORG_LABELS[a.raisedBy]||a.raisedBy}) · ${new Date(a.raisedAt).toLocaleString()}</p>
+      ${a.status==='OPEN' ? `<button onclick="resolveAlert('${a.alertId}')" class="mt-2 text-xs bg-white border px-3 py-1 rounded-lg hover:bg-gray-50 transition">Mark Resolved</button>` : ''}
+    </div>
+  `).join('');
+}
+
+// ─── PROBLEM MODAL (from batch card) ─────────────────────────────
+let problemBatchTarget = null;
+
+function openProblemModal(batchNumber) {
+  const batch = DB.batches.find(b => b.batchNumber === batchNumber);
+  if (!batch) return;
+  problemBatchTarget = batchNumber;
+  document.getElementById('problemBatchNum').textContent = batchNumber;
+  document.getElementById('problemStage').textContent = ORG_LABELS[currentUser.organization];
+  document.getElementById('problemDesc').value = '';
+  // reset radios
+  document.querySelector('input[name="probType"][value="QUALITY"]').checked = true;
+  document.querySelector('input[name="probSev"][value="LOW"]').checked = true;
+  document.getElementById('problemModal').classList.remove('hidden');
+}
+
+function closeProblemModal() {
+  document.getElementById('problemModal').classList.add('hidden');
+  problemBatchTarget = null;
+}
+
+function submitProblem() {
+  if (!problemBatchTarget) return;
+  const batch = DB.batches.find(b => b.batchNumber === problemBatchTarget);
+  if (!batch) { toast('Batch not found', 'error'); return; }
+
+  const type = document.querySelector('input[name="probType"]:checked')?.value || 'OTHER';
+  const severity = document.querySelector('input[name="probSev"]:checked')?.value || 'MEDIUM';
+  const desc = document.getElementById('problemDesc').value.trim();
+  if (!desc) { toast('Please describe the problem', 'error'); return; }
+
+  const txId = 'TX-' + Date.now() + '-' + Math.random().toString(36).substr(2,8).toUpperCase();
+  const blockHash = 'BLOCK-' + Math.random().toString(36).substr(2,16).toUpperCase();
+
+  const alert = {
+    alertId: 'ALERT-' + problemBatchTarget + '-' + Date.now(),
+    batchNumber: problemBatchTarget,
+    medicineName: batch.medicineName,
+    alertType: type,
+    severity,
+    description: desc,
+    raisedBy: currentUser.organization,
+    raisedByName: currentUser.name,
+    raisedStage: ORG_LABELS[currentUser.organization],
+    raisedAt: new Date().toISOString(),
+    status: 'OPEN',
+    txId,
+    blockHash,
+    blockNumber: batch.transferHistory.length + 1
+  };
+
+  // Record on batch
+  batch.alerts.push(alert);
+
+  // Recall / critical — block the batch
+  if (severity === 'CRITICAL' || type === 'RECALL') {
+    batch.status = 'RECALLED';
+    toast('🔴 CRITICAL: Batch RECALLED — Sale blocked on all stages!', 'error');
+  } else {
+    toast(`🚨 Problem raised (${severity}) — All participants notified!`, 'warning');
+  }
+
+  // Add blockchain entry in transfer history
+  batch.transferHistory.push({
+    from: currentUser.organization,
+    to: currentUser.organization,
+    timestamp: new Date().toISOString(),
+    actor: currentUser.name,
+    txId,
+    blockHash,
+    blockNumber: batch.transferHistory.length + 1,
+    status: 'ALERT_RAISED',
+    action: 'PROBLEM_REPORTED',
+    alertType: type,
+    severity,
+    location: ORG_LABELS[currentUser.organization],
+    notes: desc
+  });
+
+  DB.alerts.push(alert);
+  DB.save();
+  closeProblemModal();
+  loadBatches(); loadAlerts(); loadDashboard();
+  loadStageTab('CFAgentMSP','cfagent','yellow');
+  loadStageTab('DistributorMSP','distributor','purple');
+  loadStageTab('MedicalStoreMSP','medicalstore','green');
+}
+
+function resolveAlert(alertId) {
+  const alert = DB.alerts.find(a => a.alertId === alertId);
+  if (alert) { alert.status = 'RESOLVED'; alert.resolvedAt = new Date().toISOString(); DB.save(); }
+  toast('Alert resolved ✓');
+  loadAlerts(); loadDashboard();
+}
+
+// ─── TRACK ────────────────────────────────────────────────────────
+function trackBatch() {
+  const num = document.getElementById('trackBatch').value.trim();
+  const batch = DB.batches.find(b => b.batchNumber === num);
+  const container = document.getElementById('trackResult');
+  if (!batch) {
+    container.innerHTML = '<p class="text-red-500 text-center">Batch not found</p>'; return;
+  }
+  const steps = ['MANUFACTURER','CF_AGENT','DISTRIBUTOR','MEDICAL_STORE'];
+  const stepLabels = ['Manufacturer','C&F Agent','Distributor','Medical Store'];
+  const curr = steps.indexOf(batch.currentLocation);
+
+  container.innerHTML = `
+    <div class="space-y-4 fade-in">
+      <div class="bg-white rounded-xl shadow p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <h3 class="text-xl font-bold text-gray-800">${batch.medicineName}</h3>
+          <span class="text-xs px-2 py-0.5 rounded-full status-${batch.status}">${batch.status}</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+          <div><span class="text-gray-500">Batch:</span> <strong>${batch.batchNumber}</strong></div>
+          <div><span class="text-gray-500">Quantity:</span> <strong>${batch.quantity}</strong></div>
+          <div><span class="text-gray-500">Expiry:</span> <strong>${batch.expiryDate}</strong></div>
+          <div><span class="text-gray-500">Manufacturer:</span> <strong>${batch.manufacturer}</strong></div>
+          <div><span class="text-gray-500">Mfg Date:</span> <strong>${batch.manufacturingDate}</strong></div>
+          <div class="col-span-2 md:col-span-1"><span class="text-gray-500">Composition:</span> <strong>${batch.composition}</strong></div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="bg-white rounded-xl shadow p-6">
+        <h4 class="font-bold text-gray-700 mb-4">📍 Supply Chain Progress</h4>
+        <div class="relative flex items-center justify-between">
+          <div class="absolute top-5 left-0 right-0 h-1 bg-gray-200 z-0"></div>
+          <div class="absolute top-5 left-0 h-1 bg-blue-600 z-0 transition-all" style="width:${curr>=0?(curr/(steps.length-1)*100):0}%"></div>
+          ${steps.map((s,i) => `
+            <div class="flex flex-col items-center z-10">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 ${i<=curr?'bg-blue-700 border-blue-700 text-white':'bg-white border-gray-300 text-gray-400'}">${i+1}</div>
+              <p class="text-xs mt-2 text-center ${i<=curr?'text-blue-700 font-medium':'text-gray-400'}">${stepLabels[i]}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="bg-white rounded-xl shadow p-6">
+        <h4 class="font-bold text-gray-700 mb-4">📋 Transfer History</h4>
+        <div class="space-y-3">
+          ${batch.transferHistory.map(t => {
+  const actionColors = {
+    'SUCCESS': 'border-green-400 bg-green-50',
+    'ALERT_RAISED': 'border-red-400 bg-red-50',
+    'IN_TRANSIT': 'border-yellow-400 bg-yellow-50'
+  };
+  const actionIcons = {
+    'TRANSFER': '📦',
+    'PROBLEM_REPORTED': '🚨',
+    'CONFIRM': '✅',
+    undefined: '🏭'
+  };
+  const colorClass = actionColors[t.status] || 'border-blue-300 bg-blue-50';
+  const icon = actionIcons[t.action] || '🏭';
+  return `
+    <div class="border-l-4 rounded-lg p-4 ${colorClass} fade-in">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">${icon}</span>
+          <span class="font-semibold text-gray-800 text-sm">${ORG_LABELS[t.from]||t.from} → ${ORG_LABELS[t.to]||t.to}</span>
+        </div>
+        <span class="text-xs px-2 py-0.5 rounded-full ${t.status==='SUCCESS'?'bg-green-100 text-green-700':t.status==='ALERT_RAISED'?'bg-red-100 text-red-700':'bg-yellow-100 text-yellow-700'}">${t.status||'RECORDED'}</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-1 text-xs text-gray-600 font-mono">
+        ${t.txId ? `<div><span class="text-gray-400">TX ID:</span> <span class="text-blue-700 break-all">${t.txId}</span></div>` : ''}
+        ${t.blockHash ? `<div><span class="text-gray-400">Block Hash:</span> <span class="text-purple-700 break-all">${t.blockHash}</span></div>` : ''}
+        ${t.confirmTxId ? `<div><span class="text-gray-400">Confirm TX:</span> <span class="text-green-700 break-all">${t.confirmTxId}</span></div>` : ''}
+        ${t.confirmBlockHash ? `<div><span class="text-gray-400">Confirm Block:</span> <span class="text-green-700 break-all">${t.confirmBlockHash}</span></div>` : ''}
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-xs">
+        <div class="bg-white rounded p-1.5 text-center border">
+          <div class="text-gray-400">Block #</div>
+          <div class="font-bold text-gray-700">${t.blockNumber || '-'}</div>
+        </div>
+        <div class="bg-white rounded p-1.5 text-center border">
+          <div class="text-gray-400">Gas Used</div>
+          <div class="font-bold text-gray-700">${t.gasUsed || '-'}</div>
+        </div>
+        <div class="bg-white rounded p-1.5 text-center border">
+          <div class="text-gray-400">Actor</div>
+          <div class="font-bold text-gray-700 truncate">${t.actor || '-'}</div>
+        </div>
+        <div class="bg-white rounded p-1.5 text-center border">
+          <div class="text-gray-400">Location</div>
+          <div class="font-bold text-gray-700 truncate text-xs">${t.location || '-'}</div>
+        </div>
+      </div>
+
+      <div class="mt-2 text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
+        <span>🕒 ${new Date(t.timestamp).toLocaleString()}</span>
+        ${t.confirmedAt ? `<span>✅ Confirmed: ${new Date(t.confirmedAt).toLocaleString()}</span>` : ''}
+        ${t.confirmedBy ? `<span>By: ${t.confirmedBy}</span>` : ''}
+      </div>
+
+      ${t.note ? `<div class="mt-2 text-xs text-gray-600 bg-white rounded p-2 border">📝 Note: ${t.note}</div>` : ''}
+      ${t.notes ? `<div class="mt-2 text-xs text-gray-600 bg-white rounded p-2 border">📝 ${t.notes}</div>` : ''}
+      ${t.alertType ? `<div class="mt-2 text-xs text-red-600 bg-white rounded p-2 border border-red-200">🚨 Alert Type: ${t.alertType} | Severity: ${t.severity}</div>` : ''}
+    </div>`;
+}).join('')}
+        </div>
+      </div>
+
+      ${batch.alerts.length>0 ? `
+      <div class="bg-red-50 rounded-xl border border-red-200 p-6">
+        <h4 class="font-bold text-red-700 mb-3">⚠️ Alerts on this Batch</h4>
+        ${batch.alerts.map(a => `
+          <div class="text-sm py-2 border-b border-red-100 last:border-0">
+            <strong>${a.alertType} [${a.severity}]</strong> — ${a.description}
+            <p class="text-xs text-gray-500">${a.raisedByName||a.raisedBy} · ${new Date(a.raisedAt).toLocaleString()}</p>
+          </div>
+        `).join('')}
+      </div>` : ''}
+    </div>
+  `;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (currentUser) showApp();
+  else showLogin();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+{
+  "name": "pharma-network",
+  "version": "1.0.0",
+  "client": {
+    "organization": "Manufacturer",
+    "connection": {
+      "timeout": {
+        "peer": { "endorser": "300" },
+        "orderer": "300"
+      }
+    }
+  },
+  "channels": {
+    "pharma-channel": {
+      "orderers": ["orderer.pharmatrust.com"],
+      "peers": {
+        "peer0.manufacturer.pharmatrust.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": true,
+          "ledgerQuery": true,
+          "eventSource": true
+        },
+        "peer0.cfagent.pharmatrust.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": false,
+          "ledgerQuery": true,
+          "eventSource": false
+        },
+        "peer0.distributor.pharmatrust.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": false,
+          "ledgerQuery": true,
+          "eventSource": false
+        },
+        "peer0.medicalstore.pharmatrust.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": false,
+          "ledgerQuery": true,
+          "eventSource": false
+        }
+      }
+    }
+  },
+  "organizations": {
+    "Manufacturer": {
+      "mspid": "ManufacturerMSP",
+      "peers": ["peer0.manufacturer.pharmatrust.com"],
+      "certificateAuthorities": ["ca.manufacturer.pharmatrust.com"]
+    },
+    "CFAgent": {
+      "mspid": "CFAgentMSP",
+      "peers": ["peer0.cfagent.pharmatrust.com"]
+    },
+    "Distributor": {
+      "mspid": "DistributorMSP",
+      "peers": ["peer0.distributor.pharmatrust.com"]
+    },
+    "MedicalStore": {
+      "mspid": "MedicalStoreMSP",
+      "peers": ["peer0.medicalstore.pharmatrust.com"]
+    }
+  },
+  "orderers": {
+    "orderer.pharmatrust.com": {
+      "url": "grpcs://localhost:7050",
+      "tlsCACerts": {
+        "path": "../network/crypto-config/ordererOrganizations/pharmatrust.com/orderers/orderer.pharmatrust.com/msp/tlscacerts/tlsca.pharmatrust.com-cert.pem"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "orderer.pharmatrust.com",
+        "hostnameOverride": "orderer.pharmatrust.com"
+      }
+    }
+  },
+  "peers": {
+    "peer0.manufacturer.pharmatrust.com": {
+      "url": "grpcs://localhost:7051",
+      "tlsCACerts": {
+        "path": "../network/crypto-config/peerOrganizations/manufacturer.pharmatrust.com/peers/peer0.manufacturer.pharmatrust.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.manufacturer.pharmatrust.com",
+        "hostnameOverride": "peer0.manufacturer.pharmatrust.com"
+      }
+    },
+    "peer0.cfagent.pharmatrust.com": {
+      "url": "grpcs://localhost:8051",
+      "tlsCACerts": {
+        "path": "../network/crypto-config/peerOrganizations/cfagent.pharmatrust.com/peers/peer0.cfagent.pharmatrust.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.cfagent.pharmatrust.com"
+      }
+    },
+    "peer0.distributor.pharmatrust.com": {
+      "url": "grpcs://localhost:9051",
+      "tlsCACerts": {
+        "path": "../network/crypto-config/peerOrganizations/distributor.pharmatrust.com/peers/peer0.distributor.pharmatrust.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.distributor.pharmatrust.com"
+      }
+    },
+    "peer0.medicalstore.pharmatrust.com": {
+      "url": "grpcs://localhost:10051",
+      "tlsCACerts": {
+        "path": "../network/crypto-config/peerOrganizations/medicalstore.pharmatrust.com/peers/peer0.medicalstore.pharmatrust.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.medicalstore.pharmatrust.com"
+      }
+    }
+  },
+  "certificateAuthorities": {
+    "ca.manufacturer.pharmatrust.com": {
+      "url": "http://localhost:7054",
+      "caName": "ca-manufacturer",
+      "httpOptions": {
+        "verify": false
+      }
+    }
+  }
+}

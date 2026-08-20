@@ -1,0 +1,34 @@
+OrdererOrgs:
+  - Name: Orderer
+    Domain: pharmatrust.com
+    Specs:
+      - Hostname: orderer
+
+PeerOrgs:
+  - Name: Manufacturer
+    Domain: manufacturer.pharmatrust.com
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: CFAgent
+    Domain: cfagent.pharmatrust.com
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: Distributor
+    Domain: distributor.pharmatrust.com
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: MedicalStore
+    Domain: medicalstore.pharmatrust.com
+    Template:
+      Count: 1
+    Users:
+      Count: 1

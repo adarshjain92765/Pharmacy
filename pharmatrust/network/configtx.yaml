@@ -1,0 +1,128 @@
+Organizations:
+  - &OrdererOrg
+    Name: OrdererMSP
+    ID: OrdererMSP
+    MSPDir: crypto-config/ordererOrganizations/pharmatrust.com/msp
+
+  - &Manufacturer
+    Name: ManufacturerMSP
+    ID: ManufacturerMSP
+    MSPDir: crypto-config/peerOrganizations/manufacturer.pharmatrust.com/msp
+    AnchorPeers:
+      - Host: peer0.manufacturer.pharmatrust.com
+        Port: 7051
+
+  - &CFAgent
+    Name: CFAgentMSP
+    ID: CFAgentMSP
+    MSPDir: crypto-config/peerOrganizations/cfagent.pharmatrust.com/msp
+    AnchorPeers:
+      - Host: peer0.cfagent.pharmatrust.com
+        Port: 8051
+
+  - &Distributor
+    Name: DistributorMSP
+    ID: DistributorMSP
+    MSPDir: crypto-config/peerOrganizations/distributor.pharmatrust.com/msp
+    AnchorPeers:
+      - Host: peer0.distributor.pharmatrust.com
+        Port: 9051
+
+  - &MedicalStore
+    Name: MedicalStoreMSP
+    ID: MedicalStoreMSP
+    MSPDir: crypto-config/peerOrganizations/medicalstore.pharmatrust.com/msp
+    AnchorPeers:
+      - Host: peer0.medicalstore.pharmatrust.com
+        Port: 10051
+
+Capabilities:
+  Channel: &ChannelCapabilities
+    V2_0: true
+  Orderer: &OrdererCapabilities
+    V2_0: true
+  Application: &ApplicationCapabilities
+    V2_0: true
+
+Application: &ApplicationDefaults
+  Organizations:
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    <<: *ApplicationCapabilities
+
+Orderer: &OrdererDefaults
+  OrdererType: solo
+  Addresses:
+    - orderer.pharmatrust.com:7050
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 10
+    AbsoluteMaxBytes: 99 MB
+    PreferredMaxBytes: 512 KB
+  Organizations:
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    <<: *ChannelCapabilities
+
+Profiles:
+  PharmaOrdererGenesis:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrdererOrg
+      Capabilities:
+        <<: *OrdererCapabilities
+    Consortiums:
+      PharmaConsortium:
+        Organizations:
+          - *Manufacturer
+          - *CFAgent
+          - *Distributor
+          - *MedicalStore
+
+  PharmaChannel:
+    Consortium: PharmaConsortium
+    <<: *ChannelDefaults
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *Manufacturer
+        - *CFAgent
+        - *Distributor
+        - *MedicalStore
+      Capabilities:
+        <<: *ApplicationCapabilities
